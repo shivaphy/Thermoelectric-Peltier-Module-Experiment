@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thermoelectric (Peltier) Module Experiment</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #0b111b;
+            --panel-bg: #16213e;
+            --accent-blue: #00d2ff;
+            --accent-red: #ff416c;
+            --text-color: #e0e0e0;
+            --border-style: 1px solid #2a3a5a;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: var(--border-style);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .faculty-info {
+            text-align: right;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            width: 100%;
+            max-width: 1200px;
+            text-align: justify;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            border: var(--border-style);
+            box-sizing: border-box;
+        }
+
+        .peltier-setup {
+            position: relative;
+            height: 250px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle, #1a2a4a 0%, #0b111b 100%);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .tile {
+            width: 150px;
+            height: 40px;
+            background: #ccc;
+            position: relative;
+            border: 2px solid #666;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .side {
+            height: 50%;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 10px;
+            color: #000;
+        }
+
+        #side-a { background: #8e9eab; transition: background 0.5s; }
+        #side-b { background: #8e9eab; transition: background 0.5s; }
+
+        .particle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        input[type=range] { width: 100%; cursor: pointer; }
+
+        .temp-display {
+            display: flex;
+            justify-content: space-around;
+            margin: 15px 0;
+        }
+
+        .temp-box {
+            text-align: center;
+            padding: 10px;
+            background: #000;
+            border-radius: 4px;
+            min-width: 80px;
+            border: 1px solid var(--accent-blue);
+        }
+
+        .temp-box.hot { border-color: var(--accent-red); }
+        .temp-box.cop { border-color: #00ff88; }
+
+        .tabs { display: flex; gap: 5px; margin-bottom: 10px; }
+        .tab-btn {
+            background: #2a3a5a;
+            border: none;
+            color: white;
+            padding: 8px 15px;
+            cursor: pointer;
+            border-radius: 4px 4px 0 0;
+        }
+        .tab-btn.active { background: var(--accent-blue); color: #000; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.8em; }
+        th, td { border: 1px solid #2a3a5a; padding: 5px; text-align: center; }
+
+        .theory-section { font-size: 0.95em; line-height: 1.6; max-height: 400px; overflow-y: auto; padding-right: 10px; text-align: justify; }
+
+        .calc-box {
+            margin-top: 15px;
+            padding: 15px;
+            background: #0b111b;
+            border-radius: 6px;
+            border-left: 3px solid var(--accent-blue);
+        }
+
+        select {
+            width: 100%;
+            padding: 8px;
+            background: #0b111b;
+            color: white;
+            border: 1px solid #2a3a5a;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+
+        #certificate {
+            display: none;
+            background: white;
+            color: black;
+            padding: 40px;
+            border: 10px double #003366;
+            margin: 20px auto;
+            width: 800px;
+            position: relative;
+        }
+
+        .seal {
+            position: absolute;
+            bottom: 20px;
+            right: 40px;
+            width: 100px;
+            height: 100px;
+            border: 2px solid #003366;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+            text-align: center;
+            color: #003366;
+            transform: rotate(-15deg);
+        }
+
+        .challenge-box {
+            background: #1a2a4a;
+            padding: 10px;
+            border-left: 4px solid gold;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <h1 style="margin:0; color:var(--accent-blue);">Thermoelectric (Peltier) Module Experiment</h1>
+        <p style="margin:5px 0 0 0; opacity:0.8;">Virtual Physics Lab</p>
+    </div>
+    <div class="faculty-info">
+        <strong>Dr Shivkumar Math</strong><br>
+        Professor & HOD, Department of Physics<br>
+        Jain College of Engineering, Belagavi
+    </div>
+</header>
+
+<div class="main-container">
+    <div class="panel">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('sim')">Simulation</button>
+            <button class="tab-btn" onclick="showTab('theory')">Theory & Procedure</button>
+            <button class="tab-btn" onclick="showTab('challenge')">Challenge Mode</button>
+        </div>
+
+        <div id="sim-tab" class="tab-content active">
+            <div class="peltier-setup" id="peltier-canvas">
+                <div class="tile">
+                    <div id="side-a" class="side">SIDE A</div>
+                    <div id="side-b" class="side">SIDE B</div>
+                </div>
+            </div>
+
+            <div class="temp-display">
+                <div class="temp-box">
+                    <div style="font-size:0.7em">SIDE A (T<sub>a</sub>)</div>
+                    <div id="ta-val" style="font-size:1.5em; color:var(--accent-blue);">25.0°C</div>
+                </div>
+                <div class="temp-box cop">
+                    <div style="font-size:0.7em">COP (Efficiency)</div>
+                    <div id="cop-val" style="font-size:1.5em; color:#00ff88;">0.00</div>
+                </div>
+                <div class="temp-box hot">
+                    <div style="font-size:0.7em">SIDE B (T<sub>b</sub>)</div>
+                    <div id="tb-val" style="font-size:1.5em; color:var(--accent-red);">25.0°C</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <label>Select Module Material:</label>
+                <select id="material-select" onchange="updateMaterial()">
+                    <option value="standard">Bismuth Telluride (Standard Bi2Te3)</option>
+                    <option value="high">High-Efficiency Alloy</option>
+                    <option value="low">Basic Semiconductor Junction</option>
+                </select>
+
+                <label>Input Voltage: <span id="v-val">0</span>V</label>
+                <input type="range" id="voltage-slider" min="-12" max="12" step="0.1" value="0">
+                
+                <div style="display:flex; justify-content: space-between;">
+                    <label>
+                        <input type="checkbox" id="heatsink-toggle" checked> Heat Sink Active
+                    </label>
+                    <button onclick="resetSim()" style="padding:2px 10px; cursor:pointer;">Reset Simulation</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="theory-tab" class="tab-content">
+            <div class="theory-section">
+                <h3>1. Theory of Thermoelectric Effects</h3>
+                <p>The <b>Peltier Effect</b> describes the heating or cooling of a junction between two conductors when current flows. The heat flow rate (Q<sub>p</sub>) is mathematically defined as:</p>
+                <div style="text-align:center; padding:10px; font-weight: bold;">Q<sub>p</sub> = &pi; &times; I</div>
+                
+                <h3>2. Coefficient of Performance (COP)</h3>
+                <p>The <b>COP</b> is the ratio of the cooling provided to the electrical power consumed. In this simulation, it is calculated as:</p>
+                <div style="text-align:center; padding:10px; background:rgba(0,0,0,0.2); border-radius:5px; font-weight: bold;">
+                    COP = Q<sub>cooling</sub> / (V &times; I)
+                </div>
+                <p>Higher COP values indicate a more efficient cooling process. As voltage increases, Joule heating (I<sup>2</sup>R) grows quadratically, eventually causing the COP to drop.</p>
+
+                <h3>3. Seebeck Coefficient</h3>
+                <div style="text-align:center; padding:10px; font-weight: bold;">S = V<sub>oc</sub> / (T<sub>h</sub> - T<sub>c</sub>)</div>
+                
+                <h3>4. Procedure</h3>
+                <ol>
+                    <li>Select <b>Bismuth Telluride</b> from the materials library.</li>
+                    <li>Set the slider to <b>+5V</b> and observe the <b>COP Meter</b>.</li>
+                    <li>Slowly increase voltage to <b>12V</b>. Notice how COP decreases as temperatures rise.</li>
+                    <li>Wait for equilibrium before recording data points.</li>
+                    <li>Switch materials to see how internal resistance affects maximum cooling.</li>
+                </ol>
+            </div>
+        </div>
+
+        <div id="challenge-tab" class="tab-content">
+            <div class="challenge-box">
+                <strong>Current Mission:</strong> Adjust the voltage until the absolute difference (&Delta;T) is exactly <strong>20.0°C</strong> (&plusmn;0.2) and hold it for 3 seconds.
+            </div>
+            <div id="challenge-status">Status: Waiting...</div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <canvas id="tempChart" height="150"></canvas>
+        
+        <div class="calc-box">
+            <h4 style="margin:0 0 10px 0; color:var(--accent-blue);">Seebeck Coefficient Calculator</h4>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                <input type="number" id="calc-v" placeholder="Voltage (V)" style="padding:5px; background:#16213e; border:1px solid #2a3a5a; color:white;">
+                <input type="number" id="calc-dt" placeholder="&Delta;T (&deg;C)" style="padding:5px; background:#16213e; border:1px solid #2a3a5a; color:white;">
+            </div>
+            <button onclick="calculateS()" style="width:100%; margin-top:10px; padding:5px; background:var(--accent-blue); border:none; color:black; font-weight:bold; cursor:pointer;">Calculate S</button>
+            <div id="calc-result" style="margin-top:10px; font-size:0.9em; text-align:center;">Result: ---</div>
+        </div>
+
+        <div style="margin-top:20px;">
+            <button id="record-btn" class="tab-btn" style="background:#444">Record Data Point</button>
+            <button id="export-btn" class="tab-btn" style="background:#444">Export CSV</button>
+            
+            <div style="max-height: 120px; overflow-y: auto;">
+                <table id="data-table">
+                    <thead>
+                        <tr>
+                            <th>Voltage (V)</th>
+                            <th>T<sub>a</sub> (&deg;C)</th>
+                            <th>T<sub>b</sub> (&deg;C)</th>
+                            <th>&Delta;T (&deg;C)</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="panel" style="max-width:1200px; width:100%; margin-top:20px;">
+    <h2 style="text-align: left;">Knowledge Assessment</h2>
+    <div id="quiz-container"></div>
+    <button id="submit-quiz" class="tab-btn" style="margin-top:20px; background:var(--accent-blue); color:black; font-weight:bold;">Generate Certificate</button>
+</div>
+
+<div id="certificate">
+    <div style="text-align:center;">
+        <h2 style="margin:0;">JAIN COLLEGE OF ENGINEERING, BELAGAVI</h2>
+        <p style="font-size:0.8em; margin:5px;">(Approved by AICTE, New Delhi & Affiliated to VTU, Belagavi)<br>
+        Accredited by NBA (Dept. of CVE, CSE, ECE and EEE)</p>
+        <h3 style="border-bottom: 2px solid #003366; display:inline-block; padding:0 50px;">Department of Physics</h3>
+        
+        <h1 style="font-family: serif; margin:20px 0;">Certificate of Completion</h1>
+        <p>This is to certify that</p>
+        <h2 id="cert-name" style="text-decoration: underline;">[Student Name]</h2>
+        <p>USN: <span id="cert-usn">---</span></p>
+        <p>has successfully completed the virtual experiment:</p>
+        <h3>Thermoelectric (Peltier) Module Experiment</h3>
+        <p>on <span id="cert-date">---</span></p>
+        
+        <div style="margin-top:40px; display:flex; justify-content: space-around;">
+            <div style="text-align:center; border-top:1px solid #000; width:150px;">Faculty Coordinator</div>
+            <div style="text-align:center; border-top:1px solid #000; width:150px;">HOD, Physics</div>
+        </div>
+        <div class="seal">OFFICIAL<br>VIRTUAL LAB<br>VERIFIED</div>
+    </div>
+</div>
+
+<script>
+    let Ta = 25.0, Tb = 25.0, Tamb = 25.0;
+    let voltage = 0;
+    let dataLog = [];
+    let k_peltier = 0.8; 
+    let internalRes = 0.15;
+    const thermalInertia = 0.05; 
+
+    const ctx = document.getElementById('tempChart').getContext('2d');
+    const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [
+                { label: 'Side A', borderColor: '#00d2ff', data: [], borderWidth: 2, pointRadius: 0, tension: 0.4 },
+                { label: 'Side B', borderColor: '#ff416c', data: [], borderWidth: 2, pointRadius: 0, tension: 0.4 }
+            ]
+        },
+        options: {
+            scales: {
+                x: { display: false },
+                y: { min: -10, max: 90, title: { display: true, text: 'Temp (°C)', color: '#fff' } }
+            },
+            plugins: { legend: { labels: { color: '#fff' } } }
+        }
+    });
+
+    function updateMaterial() {
+        const mat = document.getElementById('material-select').value;
+        if (mat === 'standard') { k_peltier = 0.8; internalRes = 0.15; }
+        else if (mat === 'high') { k_peltier = 1.2; internalRes = 0.08; }
+        else { k_peltier = 0.5; internalRes = 0.3; }
+        resetSim();
+    }
+
+    function updatePhysics() {
+        voltage = parseFloat(document.getElementById('voltage-slider').value);
+        document.getElementById('v-val').innerText = voltage;
+
+        const heatsinkOn = document.getElementById('heatsink-toggle').checked;
+        const peltierEffect = k_peltier * voltage;
+        const jouleHeating = internalRes * Math.pow(voltage, 2);
+        
+        let targetTa = Tamb - peltierEffect + (jouleHeating * 0.5);
+        let targetTb = Tamb + peltierEffect + (jouleHeating * 0.5);
+        
+        if (heatsinkOn) targetTb = (targetTb + Tamb) / 2; 
+
+        Ta += (targetTa - Ta) * thermalInertia;
+        Tb += (targetTb - Tb) * thermalInertia;
+
+        // COP Calculation
+        let powerIn = Math.pow(voltage, 2) / internalRes;
+        let coolingOut = k_peltier * Math.abs(voltage);
+        let cop = (powerIn > 0) ? (coolingOut / powerIn).toFixed(2) : "0.00";
+        
+        document.getElementById('ta-val').innerText = Ta.toFixed(1) + "°C";
+        document.getElementById('tb-val').innerText = Tb.toFixed(1) + "°C";
+        document.getElementById('cop-val').innerText = cop;
+
+        document.getElementById('side-a').style.backgroundColor = Ta < 25 ? '#a5f3fc' : (Ta > 30 ? '#fca5a5' : '#8e9eab');
+        document.getElementById('side-b').style.backgroundColor = Tb < 25 ? '#a5f3fc' : (Tb > 30 ? '#fca5a5' : '#8e9eab');
+
+        createParticles(voltage);
+
+        if (chart.data.labels.length > 50) {
+            chart.data.labels.shift();
+            chart.data.datasets[0].data.shift();
+            chart.data.datasets[1].data.shift();
+        }
+        chart.data.labels.push("");
+        chart.data.datasets[0].data.push(Ta);
+        chart.data.datasets[1].data.push(Tb);
+        chart.update('none');
+        checkChallenge();
+    }
+
+    function calculateS() {
+        const v = parseFloat(document.getElementById('calc-v').value);
+        const dt = parseFloat(document.getElementById('calc-dt').value);
+        if (dt === 0 || isNaN(v) || isNaN(dt)) {
+            document.getElementById('calc-result').innerText = "Error: Invalid inputs";
+            return;
+        }
+        document.getElementById('calc-result').innerText = `S = ${(v / dt).toFixed(4)} V/K`;
+    }
+
+    function createParticles(v) {
+        if (Math.abs(v) < 0.5 || Math.random() > 0.3) return;
+        const container = document.getElementById('peltier-canvas');
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.style.backgroundColor = v > 0 ? 'var(--accent-red)' : 'var(--accent-blue)';
+        p.style.left = '50%'; p.style.top = '50%';
+        container.appendChild(p);
+        const angle = v > 0 ? (Math.random() * Math.PI) : (Math.random() * -Math.PI);
+        const anim = p.animate([
+            { transform: 'translate(-50%, -50%)', opacity: 1 },
+            { transform: `translate(${Math.cos(angle)*120}px, ${Math.sin(angle)*120}px)`, opacity: 0 }
+        ], { duration: 1200, easing: 'ease-out' });
+        anim.onfinish = () => p.remove();
+    }
+
+    function showTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId + '-tab').classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    let challengeTimer = 0;
+    function checkChallenge() {
+        const diff = Math.abs(Ta - Tb);
+        const status = document.getElementById('challenge-status');
+        if (Math.abs(diff - 20) < 0.2) {
+            challengeTimer++;
+            status.innerText = `Holding Stability... ${Math.floor(challengeTimer/20)}s`;
+            status.style.color = "gold";
+            if (challengeTimer > 60) {
+                status.innerText = "CHALLENGE COMPLETE! Target maintained.";
+                status.style.color = "#00ff00";
+            }
+        } else {
+            challengeTimer = 0;
+            status.innerText = "Status: Adjust voltage to reach ΔT = 20.0°C";
+            status.style.color = "white";
+        }
+    }
+
+    document.getElementById('record-btn').onclick = () => {
+        const diff = Math.abs(Ta - Tb).toFixed(2);
+        const row = `<tr><td>${voltage}</td><td>${Ta.toFixed(2)}</td><td>${Tb.toFixed(2)}</td><td>${diff}</td></tr>`;
+        document.querySelector('#data-table tbody').innerHTML += row;
+        dataLog.push({V: voltage, Ta: Ta.toFixed(2), Tb: Tb.toFixed(2), dT: diff});
+    };
+
+    document.getElementById('export-btn').onclick = () => {
+        let csv = "Voltage,Ta,Tb,DeltaT\n";
+        dataLog.forEach(r => csv += `${r.V},${r.Ta},${r.Tb},${r.dT}\n`);
+        const blob = new Blob([csv], {type: 'text/csv'});
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'peltier_experiment_data.csv'; a.click();
+    };
+
+    function resetSim() {
+        Ta = 25; Tb = 25;
+        document.getElementById('voltage-slider').value = 0;
+        chart.data.labels = [];
+        chart.data.datasets.forEach(d => d.data = []);
+        chart.update();
+        document.querySelector('#data-table tbody').innerHTML = "";
+        dataLog = [];
+    }
+
+    const questions = [
+        { q: "What effect is the direct reverse of the Peltier effect?", a: "Seebeck Effect" },
+        { q: "Which side heats up when positive voltage is applied in this simulation?", a: "Side B" },
+        { q: "Why does the cold side eventually heat up at very high voltages?", a: "Joule Heating" },
+        { q: "What component is used in the simulation to prevent thermal runaway?", a: "Heat Sink" },
+        { q: "The Peltier effect occurs at the junction of two dissimilar semiconductors or...", a: "Conductors" },
+        { q: "If the DC polarity is reversed, what happens to the heat flow?", a: "Reverses" },
+        { q: "The Seebeck coefficient is defined as the ratio of Voltage to...", a: "Temperature Difference" },
+        { q: "Does a Peltier module have moving parts?", a: "No" },
+        { q: "In the equation Qj = I^2 R, what does R represent?", a: "Resistance" },
+        { q: "What is the common unit for the Seebeck coefficient?", a: "V/K" }
+    ];
+
+    const quizBox = document.getElementById('quiz-container');
+    questions.forEach((item, i) => {
+        quizBox.innerHTML += `
+            <div style="margin-bottom:12px; border-bottom:1px solid #2a3a5a; padding-bottom:8px; text-align: left;">
+                <label style="font-size:0.9em;">${i+1}. ${item.q}</label><br>
+                <input type="text" id="q${i}" placeholder="Enter answer..." style="width:100%; padding:8px; margin-top:5px; background:#0b111b; border:1px solid #2a3a5a; color:white; border-radius:4px;">
+            </div>
+        `;
+    });
+
+    document.getElementById('submit-quiz').onclick = () => {
+        const name = prompt("Enter Student Name:");
+        const usn = prompt("Enter Student USN:");
+        if(!name || !usn) return alert("Student Name and USN are required.");
+        document.getElementById('cert-name').innerText = name;
+        document.getElementById('cert-usn').innerText = usn;
+        document.getElementById('cert-date').innerText = new Date().toLocaleDateString();
+        document.getElementById('certificate').style.display = 'block';
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    };
+
+    setInterval(updatePhysics, 50);
+</script>
+
+</body>
+</html>
